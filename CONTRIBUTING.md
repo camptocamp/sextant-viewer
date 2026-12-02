@@ -39,15 +39,15 @@ npm run test:e2e
 
 ## Security scans
 
-Two security scans run once changes land on `main`:
+Two security scans run in CI:
 
-- **SonarQube**: static analysis of the source code
-  ([`sonar.yml`](.github/workflows/sonar.yml))
-- **Snyk**: vulnerability scan and continuous monitoring of the npm dependencies
-  ([`snyk.yml`](.github/workflows/snyk.yml))
-
-Only maintainers can access the detailed reports. They review the security issues raised
-there before each release.
+- **SonarQube**: static analysis of the source code, once changes land on `main`
+  ([`sonar.yml`](.github/workflows/sonar.yml)). Only maintainers can access the detailed
+  reports. They review the security issues raised there before each release.
+- **Trivy**: scan of the runtime npm dependencies and committed secrets on every pull
+  request and weekly on `main` ([`trivy.yml`](.github/workflows/trivy.yml)). The job fails
+  on a HIGH or CRITICAL finding and prints the report in its summary. It is not a required
+  check, so a new advisory does not block unrelated pull requests.
 
 ## Reporting a vulnerability
 
