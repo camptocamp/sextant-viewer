@@ -1,0 +1,51 @@
+name: Trivy
+
+on:
+  pull_request:
+    types: [opened, synchronize, ready_for_review]
+  # New advisories appear without any change in the repository, so main is
+  # rescanned weekly. GitHub notifies the user who last modified the cron line.
+  schedule:
+    - cron: '23 5 * * 1'
+      timezone: Europe/Paris
+
+permissions:
+  contents: read
+
+jobs:
+  trivy-fs:
+    name: Dependency scan
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+
+      # The failure is raised by the next step, which prints the report, so
+      # the step GitHub expands on a failed run is the one holding the table.
+      - name: Scan dependencies and secrets
+        id: scan
+        continue-on-error: true
+        uses: aquasecurity/trivy-action@ed142fd0673e97e23eac54620cfb913e5ce36c25 # v0.36.0
+        with:
+          version: v0.76.2
+          scan-type: fs
+          severity: HIGH,CRITICAL
+          exit-code: '1'
+          output: trivy.txt
+        env:
+          TRIVY_DISABLE_VEX_NOTICE: 'true'
+
+      - name: Report findings
+        env:
+          SCAN_OUTCOME: ${{ steps.scan.outcome }}
+        run: |
+          if [ -f trivy.txt ]; then
+            cat trivy.txt
+            { echo '```text'; cat trivy.txt; echo '```'; } >> "$GITHUB_STEP_SUMMARY"
+          else
+            echo "::error::Trivy produced no report, see the scan step log"
+          fi
+          [ "$SCAN_OUTCOME" = success ]
